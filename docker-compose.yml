@@ -105,14 +105,11 @@ services:
       - "4000:4000"
     env_file:
       - ./backend/.env
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      NODE_ENV: development
+    networks:
+      - web
 
 
   frontend:
