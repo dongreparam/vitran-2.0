@@ -123,13 +123,12 @@ services:
       - "3000:3000"
     env_file:
       - ./frontend/.env
-    volumes:
-      - ./frontend:/app  # Hot reload
-      - /app/node_modules
     depends_on:
       - backend
     networks:
       - web
+    
+
 
 volumes:
   db_data:
