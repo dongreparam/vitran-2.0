@@ -106,15 +106,15 @@ services:
     env_file:
       - ./backend/.env
     volumes:
-      - ./backend:/app  # Hot reload for dev
-      - /app/node_modules  # Preserve node_modules
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - web
     environment:
       NODE_ENV: development
+
 
   frontend:
     build: ./frontend
