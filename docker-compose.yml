@@ -108,7 +108,6 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: npm run dev
     depends_on:
       db:
         condition: service_healthy
