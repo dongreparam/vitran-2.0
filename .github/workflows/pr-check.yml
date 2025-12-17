@@ -1,0 +1,26 @@
+name: PR Check – Sanity
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  sanity-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print repo structure
+        run: |
+          echo "Root directory:"
+          ls
+          echo ""
+          echo "Backend directory:"
+          ls backend || true
+          echo ""
+          echo "Frontend directory:"
+          ls frontend || true
+
