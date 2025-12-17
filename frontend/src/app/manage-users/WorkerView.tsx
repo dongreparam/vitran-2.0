@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { HindiSearchBar } from '@/components/ReusableSearchBar'; // ✅ Import reusable component
 import CreateWorkerModal from './components/CreateWorkerModal';
 import UpdateWorkerModal from './components/UpdateWorkerModal';
+import AssignAreaModal from './components/AssignAreaModal';
 
 interface Worker {
   workerId: number;
@@ -23,21 +24,21 @@ interface WorkerViewProps {
 // ✅ Keep your existing search logic - works perfectly with reusable component
 const enhancedMultiWordSearch = (searchTerm: string, targetText: string): boolean => {
   if (!searchTerm || !targetText) return false;
-  
+
   const normalizedTarget = targetText.toLowerCase().trim();
   const normalizedSearch = searchTerm.toLowerCase().trim();
-  
+
   // Direct match (exact phrase)
   if (normalizedTarget.includes(normalizedSearch)) return true;
-  
+
   // Split search term into words for multi-word search
   const searchWords = normalizedSearch.split(/\s+/).filter(word => word.length > 0);
-  
+
   if (searchWords.length === 1) {
     // Single word search
     return normalizedTarget.includes(normalizedSearch);
   }
-  
+
   // Multi-word search - all words must be present (can be in any order)
   return searchWords.every(word => normalizedTarget.includes(word));
 };
@@ -45,14 +46,14 @@ const enhancedMultiWordSearch = (searchTerm: string, targetText: string): boolea
 // ✅ Keep your existing advanced search logic
 const createAdvancedSearch = (searchTerm: string, customer: any): boolean => {
   if (!searchTerm || !customer) return false;
-  
+
   const fields = [
     customer.firstName || '',
     customer.lastName || '',
     customer.phoneNumber || '',
     `${customer.firstName || ''} ${customer.lastName || ''}`.trim() // Full name
   ];
-  
+
   // Search in each field
   return fields.some(field => enhancedMultiWordSearch(searchTerm, field));
 };
@@ -63,6 +64,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
   const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
   const [searchTerm, setSearchTerm] = useState(''); // ✅ Same state variable
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -109,14 +111,14 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
     if (searchTerm && searchTerm.trim()) {
       filtered = filtered.filter(worker => {
         if (!worker) return false;
-        
+
         // Use advanced search that handles multi-word Hindi
         return createAdvancedSearch(searchTerm, worker);
       });
     }
 
     if (statusFilter !== 'ALL') {
-      filtered = filtered.filter(worker => 
+      filtered = filtered.filter(worker =>
         statusFilter === 'ACTIVE' ? worker.isActive : !worker.isActive
       );
     }
@@ -133,6 +135,11 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
   const handleCloseUpdateModal = () => {
     setShowUpdateModal(false);
     setEditingWorker(null);
+  };
+
+  const handleAssignArea = (worker: Worker) => {
+    setEditingWorker(worker);
+    setShowAssignModal(true);
   };
 
   const deleteWorker = async (workerId: number, workerName: string) => {
@@ -257,7 +264,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
             </span>
           )}
         </div>
-        
+
         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
           <button
             onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -275,7 +282,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
           >
             Previous
           </button>
-          
+
           {pages.map((page, index) => (
             <button
               key={index}
@@ -296,7 +303,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
               {page}
             </button>
           ))}
-          
+
           <button
             onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
             disabled={currentPage === totalPages}
@@ -335,7 +342,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
         }}>
           Worker Management
         </h2>
-        
+
         <button
           onClick={() => setShowCreateModal(true)}
           style={{
@@ -375,7 +382,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
             onChange={setSearchTerm}
             placeholder="Search: 'ram ji' or 'राम जी'..."
           />
-          
+
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -461,6 +468,15 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                       color: '#374151',
                       borderBottom: '2px solid #e5e7eb',
                     }}>
+                      Areas
+                    </th>
+                    <th style={{
+                      padding: '16px 20px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: '#374151',
+                      borderBottom: '2px solid #e5e7eb',
+                    }}>
                       Created
                     </th>
                     <th style={{
@@ -510,6 +526,26 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                           {worker.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
+                      <td style={{ padding: '16px 20px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                          {(worker as any).groupAssignments?.map((ga: any) => (
+                            <span key={ga.id} style={{
+                              fontSize: '0.75rem',
+                              background: '#eff6ff',
+                              color: '#2563eb',
+                              padding: '2px 8px',
+                              borderRadius: '12px',
+                              border: '1px solid #dbeafe',
+                              whiteSpace: 'nowrap'
+                            }}>
+                              {ga.group.name}
+                            </span>
+                          ))}
+                          {(!(worker as any).groupAssignments || (worker as any).groupAssignments.length === 0) && (
+                            <span style={{ color: '#9ca3af', fontSize: '0.8rem' }}>-</span>
+                          )}
+                        </div>
+                      </td>
                       <td style={{ padding: '16px 20px', color: '#6b7280', fontSize: '0.875rem' }}>
                         {new Date(worker.createdAt).toLocaleDateString()}
                       </td>
@@ -531,11 +567,27 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                           >
                             Edit
                           </button>
-                          
+                          <button
+                            onClick={() => handleAssignArea(worker)}
+                            style={{
+                              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                              color: 'white',
+                              border: 'none',
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              fontSize: '0.75rem',
+                              fontWeight: '500',
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease',
+                            }}
+                          >
+                            Assign Area
+                          </button>
+
                           <button
                             onClick={() => toggleWorkerStatus(worker.workerId)}
                             style={{
-                              background: worker.isActive 
+                              background: worker.isActive
                                 ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
                                 : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                               color: 'white',
@@ -550,7 +602,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                           >
                             {worker.isActive ? 'Deactivate' : 'Activate'}
                           </button>
-                          
+
                           <button
                             onClick={() => deleteWorker(worker.workerId, `${worker.firstName || ''} ${worker.lastName || ''}`)}
                             style={{
@@ -591,8 +643,8 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
               No workers found
             </h3>
             <p>
-              {searchTerm || statusFilter !== 'ALL' 
-                ? 'Try adjusting your search terms or filters.' 
+              {searchTerm || statusFilter !== 'ALL'
+                ? 'Try adjusting your search terms or filters.'
                 : 'Start by adding your first worker.'
               }
             </p>
@@ -612,6 +664,13 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
         isOpen={showUpdateModal}
         onClose={handleCloseUpdateModal}
         onWorkerUpdated={fetchWorkers}
+      />
+
+      <AssignAreaModal
+        worker={editingWorker}
+        isOpen={showAssignModal}
+        onClose={() => setShowAssignModal(false)}
+        onSuccess={fetchWorkers}
       />
     </div>
   );

@@ -11,18 +11,19 @@ import { InventoryModule } from './inventory/inventory.module';
 import { DailyActivityModule } from './dailyactivity/daily-activity.module';
 import { BillModule } from './bill/bill.module';
 import { TwilioModule } from './twilio/twilio.module';
+import { CustomerGroupModule } from './customer-group/customer-group.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    AuthModule, 
-    UsersModule, 
+    AuthModule,
+    UsersModule,
     PrismaModule,
     WorkersModule,
-    CustomerModule,ProductModule, RelationModule, InventoryModule, DailyActivityModule,
-    BillModule, TwilioModule
+    CustomerModule, ProductModule, RelationModule, InventoryModule, DailyActivityModule,
+    BillModule, TwilioModule, CustomerGroupModule
   ],
 })
-export class AppModule {}
+export class AppModule { }

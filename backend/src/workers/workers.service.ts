@@ -6,56 +6,56 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class WorkersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
-async createWorker(createWorkerDto: CreateWorkerDto) {
-  const { firstName, lastName, phoneNumber, password, isActive = true } = createWorkerDto;
+  async createWorker(createWorkerDto: CreateWorkerDto) {
+    const { firstName, lastName, phoneNumber, password, isActive = true } = createWorkerDto;
 
-  // Check if worker already exists with this phone number
-  const existingWorker = await this.prisma.worker.findUnique({
-    where: { phoneNumber },
-  });
-
-  if (existingWorker) {
-    throw new ConflictException('Worker with this phone number already exists');
-  }
-
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 12);
-
-  // ✅ USE TRANSACTION to ensure both worker and tracking entry are created
-  const result = await this.prisma.$transaction(async (prisma) => {
-    // Create the worker
-    const worker = await prisma.worker.create({
-      data: {
-        firstName,
-        lastName,
-        phoneNumber,
-        password: hashedPassword,
-        role: 'WORKER',
-        isActive,
-      },
-      select: {
-        workerId: true,
-        firstName: true,
-        lastName: true,
-        phoneNumber: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-        // Don't return password
-      },
+    // Check if worker already exists with this phone number
+    const existingWorker = await this.prisma.worker.findUnique({
+      where: { phoneNumber },
     });
 
-    return worker;
-  });
+    if (existingWorker) {
+      throw new ConflictException('Worker with this phone number already exists');
+    }
 
-  return {
-    message: 'Worker created successfully',
-    worker: result,
-  };
-}
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // ✅ USE TRANSACTION to ensure both worker and tracking entry are created
+    const result = await this.prisma.$transaction(async (prisma) => {
+      // Create the worker
+      const worker = await prisma.worker.create({
+        data: {
+          firstName,
+          lastName,
+          phoneNumber,
+          password: hashedPassword,
+          role: 'WORKER',
+          isActive,
+        },
+        select: {
+          workerId: true,
+          firstName: true,
+          lastName: true,
+          phoneNumber: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          updatedAt: true,
+          // Don't return password
+        },
+      });
+
+      return worker;
+    });
+
+    return {
+      message: 'Worker created successfully',
+      worker: result,
+    };
+  }
 
   async getAllWorkers() {
     return this.prisma.worker.findMany({
@@ -68,7 +68,14 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        // Don't return password
+        groupAssignments: {
+          where: { thruDate: null },
+          select: {
+            id: true,
+            customerGroupId: true,
+            group: { select: { id: true, name: true } }
+          }
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -119,7 +126,7 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
 
     // Prepare update payload
     const updatePayload: any = { ...updateData };
-    
+
     // If password is being updated, hash it
     if (updateData.password) {
       updatePayload.password = await bcrypt.hash(updateData.password, 12);
