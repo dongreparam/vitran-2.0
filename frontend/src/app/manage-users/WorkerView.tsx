@@ -10,11 +10,13 @@ interface Worker {
   firstName: string;
   lastName: string;
   phoneNumber: string;
+  password: string; // ✅ ADDED
   role: 'WORKER';
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
+
 
 interface WorkerViewProps {
   currentUser: any;
@@ -446,6 +448,15 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                       Phone
                     </th>
                     <th style={{
+  padding: '16px 20px',
+  textAlign: 'left',
+  fontWeight: '600',
+  color: '#374151',
+  borderBottom: '2px solid #e5e7eb',
+}}>
+  Password
+</th>
+                    <th style={{
                       padding: '16px 20px',
                       textAlign: 'left',
                       fontWeight: '600',
@@ -497,6 +508,9 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                       </td>
                       <td style={{ padding: '16px 20px', color: '#374151' }}>
                         {worker.phoneNumber || 'N/A'}
+                      </td>
+                      <td style={{ padding: '16px 20px', color: '#374151' }}>
+                        {worker.password || '—'}
                       </td>
                       <td style={{ padding: '16px 20px' }}>
                         <span style={{

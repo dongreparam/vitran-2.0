@@ -179,7 +179,7 @@ const submitNextQuantity = async () => {
       });
     }
 
-    toast.success(`Successfully updated 1 quantity. ${updates.length - 1} remaining.`);
+    toast.success(`Successfully updated.`);
     
     // ✅ ENHANCED: Smooth refresh with scroll preservation
     await onInventoryUpdate();
@@ -203,7 +203,7 @@ const submitNextQuantity = async () => {
       {/* Search and Filter Section */}
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <h2 className="text-xl font-semibold">Today's Inventory & Demand ({filteredData.length})</h2>
+          <h2 className="text-xl font-semibold">Today's Inventory & Demand</h2>
           
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative">

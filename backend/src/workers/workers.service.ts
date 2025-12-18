@@ -20,9 +20,7 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
     throw new ConflictException('Worker with this phone number already exists');
   }
 
-  // Hash password
-  const hashedPassword = await bcrypt.hash(password, 12);
-
+  
   // ✅ USE TRANSACTION to ensure both worker and tracking entry are created
   const result = await this.prisma.$transaction(async (prisma) => {
     // Create the worker
@@ -31,7 +29,7 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
         firstName,
         lastName,
         phoneNumber,
-        password: hashedPassword,
+        password: password,
         role: 'WORKER',
         isActive,
       },
@@ -68,7 +66,7 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        // Don't return password
+        password: true,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -86,7 +84,6 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        // Don't return password
       },
     });
 
@@ -120,10 +117,6 @@ async createWorker(createWorkerDto: CreateWorkerDto) {
     // Prepare update payload
     const updatePayload: any = { ...updateData };
     
-    // If password is being updated, hash it
-    if (updateData.password) {
-      updatePayload.password = await bcrypt.hash(updateData.password, 12);
-    }
 
     const updatedWorker = await this.prisma.worker.update({
       where: { workerId },
