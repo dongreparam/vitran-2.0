@@ -90,7 +90,7 @@ export class AuthService {
     }
 
     // Compare password
-    const isPasswordValid = await bcrypt.compare(password, worker.password);
+    const isPasswordValid = password === worker.password
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid phone number or password');
     }

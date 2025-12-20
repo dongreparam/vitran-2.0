@@ -20,8 +20,6 @@ export class WorkersService {
       throw new ConflictException('Worker with this phone number already exists');
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 12);
 
     // ✅ USE TRANSACTION to ensure both worker and tracking entry are created
     const result = await this.prisma.$transaction(async (prisma) => {
@@ -31,7 +29,7 @@ export class WorkersService {
           firstName,
           lastName,
           phoneNumber,
-          password: hashedPassword,
+          password: password,
           role: 'WORKER',
           isActive,
         },
@@ -76,6 +74,7 @@ export class WorkersService {
             group: { select: { id: true, name: true } }
           }
         },
+        password: true,
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -93,7 +92,6 @@ export class WorkersService {
         isActive: true,
         createdAt: true,
         updatedAt: true,
-        // Don't return password
       },
     });
 
@@ -126,11 +124,6 @@ export class WorkersService {
 
     // Prepare update payload
     const updatePayload: any = { ...updateData };
-
-    // If password is being updated, hash it
-    if (updateData.password) {
-      updatePayload.password = await bcrypt.hash(updateData.password, 12);
-    }
 
     const updatedWorker = await this.prisma.worker.update({
       where: { workerId },

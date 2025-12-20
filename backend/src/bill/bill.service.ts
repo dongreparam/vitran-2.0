@@ -351,7 +351,7 @@ private async generateBillPDFWithData(bill: any, deliveries: any[]): Promise<Buf
     
     return {
       buffer,
-      fileName: bill.fileName || `bill-${billId}.pdf`
+      fileName: bill.fileName 
     };
   }
 

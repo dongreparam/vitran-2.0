@@ -39,12 +39,18 @@ export class BillController {
       // First try to serve stored file
       try {
         const { buffer, fileName } = await this.billService.downloadStoredBill(parseInt(billId));
-        
+
+        const encodedFileName = encodeURIComponent(fileName);
+
         res.set({
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${fileName}"`,
-          'Content-Length': buffer.length.toString(),
-        });
+  'Content-Type': 'application/pdf',
+
+  // ASCII fallback (required)
+  'Content-Disposition': `attachment; filename="bill-${billId}.pdf"; filename*=UTF-8''${encodedFileName}`,
+
+  'Content-Length': buffer.length.toString(),
+});
+
         
         res.send(buffer);
         return;
