@@ -114,15 +114,15 @@ export class DailyActivityCiService {
     const groupAssignmentsPromise = this.prisma.workerGroupAssignment.findMany({
       where: {
         workerId,
-        OR: [
-          { thruDate: null },
-          { thruDate: { gt: new Date() } }
-        ]
+        OR: [{ thruDate: null }, { thruDate: { gt: new Date() } }]
       },
       include: {
         group: {
           include: {
             members: {
+              where: {
+                OR: [{ thruDate: null }, { thruDate: { gt: new Date() } }]
+              },
               include: {
                 customer: {
                   select: {
