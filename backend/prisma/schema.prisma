@@ -50,6 +50,10 @@ model Customer {
   customerInventories CustomerInventory[]
   paymentReceived  PaymentReceived[]
   bills               Bill[]
+  
+  // Group Relations
+  primaryCustomerGroupId Int?
+  groupMemberships       CustomerGroupMember[]
 }
 
 model Worker {
@@ -67,7 +71,45 @@ model Worker {
   workerCustomers WorkerCustomer[]
   workerInventories WorkerInventory[]
   cashInHands       CashInHand[]
+  groupAssignments  WorkerGroupAssignment[]
+}
 
+model CustomerGroup {
+  id          Int      @id @default(autoincrement())
+  name        String?   // Area Name
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  members     CustomerGroupMember[]
+  assignments WorkerGroupAssignment[]
+}
+
+model CustomerGroupMember {
+  customerGroupId Int
+  customerId      Int
+  fromDate        DateTime      @default(now())
+  thruDate        DateTime?
+  
+  // Relations
+  group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+  customer        Customer      @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+
+  @@unique([customerGroupId, customerId, fromDate])
+}
+
+model WorkerGroupAssignment {
+  workerId        Int
+  customerGroupId Int
+  fromDate        DateTime      @default(now())
+  thruDate        DateTime?
+  
+  // Relations
+  worker          Worker        @relation(fields: [workerId], references: [workerId], onDelete: Cascade)
+  group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([customerGroupId, workerId, fromDate])
 }
 
 enum store{

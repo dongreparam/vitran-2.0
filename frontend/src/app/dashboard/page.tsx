@@ -8,7 +8,7 @@ interface DashboardCard {
   id: string;
   title: string;
   subtitle: string;
-  icon: string; 
+  icon: string;
   route: string;
   color: string;
 }
@@ -72,6 +72,14 @@ export default function Dashboard() {
       color: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)'
     },
     {
+      id: 'areas',
+      title: 'Manage',
+      subtitle: 'Areas',
+      icon: '📍',
+      route: '/areas',
+      color: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)'
+    },
+    {
       id: 'products',
       title: 'Manage',
       subtitle: 'Products',
@@ -97,7 +105,7 @@ export default function Dashboard() {
         year: 'numeric',
         timeZone: 'Asia/Kolkata'
       });
-    setCurrentTime(`${dateString} | ${timeString}`);
+      setCurrentTime(`${dateString} | ${timeString}`);
     };
 
 
@@ -112,12 +120,12 @@ export default function Dashboard() {
     const userData = localStorage.getItem('user');
 
 
-    
+
     if (!token) {
       router.push('/');
       return;
     }
-    
+
     if (userData) {
       setUser(JSON.parse(userData));
     }
@@ -139,10 +147,10 @@ export default function Dashboard() {
 
   if (!user) {
     return (
-      <div style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
         justifyContent: 'center',
         background: 'linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%)'
       }}>
@@ -156,7 +164,7 @@ export default function Dashboard() {
     <>
       {/* 🎯 MOVE HamburgerNavigation OUTSIDE and BEFORE everything */}
       <HamburgerNavigation />
-      
+
       <div style={{
         minHeight: '100vh',
         background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
@@ -191,9 +199,9 @@ export default function Dashboard() {
             margin: '0 auto',
           }}>
             {/* Logo Section - ADD padding to avoid hamburger overlap */}
-            <div style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
               gap: '20px',
               paddingLeft: '70px'
             }}>
@@ -254,9 +262,9 @@ export default function Dashboard() {
                 backgroundClip: 'text'
               }}>
                 Welcome back, {user.name || 'Admin'}!
-                
+
               </h2>
-                
+
               <p style={{
                 color: '#64748b',
                 fontSize: '1.1rem',
@@ -271,31 +279,31 @@ export default function Dashboard() {
             <button
               onClick={handleLogout}
               style={{
-                  background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                  color: 'white',
-                  border: 'none',
-                  padding: '12px 24px',
-                  borderRadius: '12px',
-                  fontSize: '1rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 16px rgba(239, 68, 68, 0.3)',
-                  transition: 'all 0.3s ease',
-                  transform: 'translateY(0)',
+                background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                color: 'white',
+                border: 'none',
+                padding: '12px 24px',
+                borderRadius: '12px',
+                fontSize: '1rem',
+                fontWeight: '600',
+                cursor: 'pointer',
+                boxShadow: '0 4px 16px rgba(239, 68, 68, 0.3)',
+                transition: 'all 0.3s ease',
+                transform: 'translateY(0)',
               }}
               onMouseEnter={(e) => {
-                  const target = e.currentTarget as HTMLButtonElement;
-                  target.style.transform = 'translateY(-2px)';
-                  target.style.boxShadow = '0 8px 24px rgba(239, 68, 68, 0.4)';
+                const target = e.currentTarget as HTMLButtonElement;
+                target.style.transform = 'translateY(-2px)';
+                target.style.boxShadow = '0 8px 24px rgba(239, 68, 68, 0.4)';
               }}
               onMouseLeave={(e) => {
-                  const target = e.currentTarget as HTMLButtonElement;
-                  target.style.transform = 'translateY(0)';
-                  target.style.boxShadow = '0 4px 16px rgba(239, 68, 68, 0.3)';
+                const target = e.currentTarget as HTMLButtonElement;
+                target.style.transform = 'translateY(0)';
+                target.style.boxShadow = '0 4px 16px rgba(239, 68, 68, 0.3)';
               }}
-              >
+            >
               Logout
-              </button>
+            </button>
           </div>
 
 
@@ -316,7 +324,7 @@ export default function Dashboard() {
                   background: 'white',
                   borderRadius: '16px',
                   padding: '24px',
-                  boxShadow: hoveredCard === card.id 
+                  boxShadow: hoveredCard === card.id
                     ? '0 16px 32px rgba(59, 130, 246, 0.15)'
                     : '0 6px 20px rgba(0, 0, 0, 0.06)',
                   cursor: 'pointer',

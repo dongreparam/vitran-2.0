@@ -58,7 +58,7 @@ export interface DeliveryDto {
 export class DailyActivityCiService {
   private readonly logger = new Logger(DailyActivityCiService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   /**
    * Get start of day for consistent date comparisons
@@ -81,34 +81,104 @@ export class DailyActivityCiService {
    * Fetches all customers assigned to a specific worker
    */
   async getWorkerCustomers(workerId: number) {
-  return this.prisma.workerCustomer.findMany({
-    where: {
-      workerId,
-      OR: [
-        { thruDate: null },
-        { thruDate: { gt: new Date() } }
-      ]
-    },
-    include: {
-      customer: {
-        select: {
-          customerId: true,
-          firstName: true,
-          lastName: true,
-          address1: true,
-          address2: true,
-          phoneNumber: true,
-          city: true,
-          pincode: true,
-          classification: true
+    // 1. Get Direct Assignments
+    const directAssignmentsPromise = this.prisma.workerCustomer.findMany({
+      where: {
+        workerId,
+        OR: [
+          { thruDate: null },
+          { thruDate: { gt: new Date() } }
+        ]
+      },
+      include: {
+        customer: {
+          select: {
+            customerId: true,
+            firstName: true,
+            lastName: true,
+            address1: true,
+            address2: true,
+            phoneNumber: true,
+            city: true,
+            pincode: true,
+            classification: true
+          }
+        }
+      },
+      orderBy: {
+        fromDate: 'desc'
+      }
+    });
+
+    // 2. Get Group Assignments
+    const groupAssignmentsPromise = this.prisma.workerGroupAssignment.findMany({
+      where: {
+        workerId,
+        OR: [{ thruDate: null }, { thruDate: { gt: new Date() } }]
+      },
+      include: {
+        group: {
+          include: {
+            members: {
+              where: {
+                OR: [{ thruDate: null }, { thruDate: { gt: new Date() } }]
+              },
+              include: {
+                customer: {
+                  select: {
+                    customerId: true,
+                    firstName: true,
+                    lastName: true,
+                    address1: true,
+                    address2: true,
+                    phoneNumber: true,
+                    city: true,
+                    pincode: true,
+                    classification: true
+                  }
+                }
+              }
+            }
+          }
         }
       }
-    },
-    orderBy: {
-      fromDate: 'desc'
-    }
-  });
-}
+    });
+
+    const [directAssignments, groupAssignments] = await Promise.all([
+      directAssignmentsPromise,
+      groupAssignmentsPromise
+    ]);
+
+    // 3. Flatten Group Customers to match WorkerCustomer structure
+    const now = new Date();
+    const groupCustomers = groupAssignments.flatMap(ga => {
+      // Check if group assignment is active
+      if (ga.thruDate && ga.thruDate < now) return [];
+
+      return ga.group.members.map(member => ({
+        id: -1 * member.customerId, // Negative ID to indicate virtual assignment or just distinct from DB id
+        workerId: ga.workerId,
+        customerId: member.customerId,
+        fromDate: ga.fromDate,
+        thruDate: ga.thruDate,
+        sequenceNumber: 0,
+        customer: member.customer
+      }));
+    });
+
+    // 4. Merge and Deduplicate
+    const customerMap = new Map();
+
+    directAssignments.forEach(a => customerMap.set(a.customerId, a));
+
+    groupCustomers.forEach(a => {
+      if (!customerMap.has(a.customerId)) {
+        customerMap.set(a.customerId, a);
+      }
+    });
+
+    return Array.from(customerMap.values());
+  }
 
   /**
    * Function 2: Get worker's inventory details with product information
@@ -203,7 +273,7 @@ export class DailyActivityCiService {
   async getWorkerInventorySummary(workerId: number, date?: Date) {
     try {
       const inventoryDetails = await this.getWorkerInventoryWithProducts(workerId, date);
-      
+
       const summary = {
         totalProducts: inventoryDetails.length,
         totalPickedQuantity: inventoryDetails.reduce((sum, item) => sum + (item.totalPickedQuantity || 0), 0),
