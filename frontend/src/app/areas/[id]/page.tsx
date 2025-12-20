@@ -79,9 +79,14 @@ export default function AreaDetailsPage({ params }: { params: Promise<{ id: stri
 
             setCurrentMembers(newMembers);
             setAvailableCustomers(newAvailable);
-
-            await areaApi.addMembers(Number(id), [customer.customerId]);
-            toast.success('Added member');
+            const res = await areaApi.addMembers(Number(id), [customer.customerId]);
+            if (res.success) {
+                loadData();
+                toast.success('Added member');
+            } else {
+                toast.error('Failed to add');
+                loadData(); // Revert
+            }
         } catch (error) {
             toast.error('Failed to add');
             loadData(); // Revert
@@ -172,13 +177,15 @@ export default function AreaDetailsPage({ params }: { params: Promise<{ id: stri
                         <div style={{ marginBottom: '16px', height: '42px' }}></div> {/* Spacer to align */}
                         <div style={{ flex: 1, overflowY: 'auto' }}>
                             {currentMembers.map(c => (
-                                <CustomerItem
-                                    key={c.customerId}
-                                    customer={c.customer}
-                                    onClick={handleRemoveMember}
-                                    actionLabel="×"
-                                    color="#ef4444"
-                                />
+                                c?.customer && (
+                                    <CustomerItem
+                                        key={c.customerId}
+                                        customer={c.customer}
+                                        onClick={handleRemoveMember}
+                                        actionLabel="×"
+                                        color="#ef4444"
+                                    />
+                                )
                             ))}
                             {currentMembers.length === 0 && <div style={{ textAlign: 'center', color: '#94a3b8', marginTop: '20px' }}>No members in this area</div>}
                         </div>

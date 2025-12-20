@@ -76,7 +76,7 @@ model Worker {
 
 model CustomerGroup {
   id          Int      @id @default(autoincrement())
-  name        String   // Area Name
+  name        String?   // Area Name
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -87,19 +87,19 @@ model CustomerGroup {
 }
 
 model CustomerGroupMember {
-  id              Int           @id @default(autoincrement())
   customerGroupId Int
   customerId      Int
+  fromDate        DateTime      @default(now())
+  thruDate        DateTime?
   
   // Relations
   group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
   customer        Customer      @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
 
-  @@unique([customerGroupId, customerId])
+  @@unique([customerGroupId, customerId, fromDate])
 }
 
 model WorkerGroupAssignment {
-  id              Int           @id @default(autoincrement())
   workerId        Int
   customerGroupId Int
   fromDate        DateTime      @default(now())
@@ -108,6 +108,8 @@ model WorkerGroupAssignment {
   // Relations
   worker          Worker        @relation(fields: [workerId], references: [workerId], onDelete: Cascade)
   group           CustomerGroup @relation(fields: [customerGroupId], references: [id], onDelete: Cascade)
+
+  @@unique([customerGroupId, workerId, fromDate])
 }
 
 enum store{

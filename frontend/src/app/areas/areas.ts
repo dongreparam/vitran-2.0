@@ -133,9 +133,9 @@ export const areaApi = {
         return res.json();
     },
 
-    unassignWorker: async (assignmentId: number): Promise<ResponseWrapper<CustomerGroup>> => {
-        const res = await fetch(`${API_URL}/customer-groups/assignments/${assignmentId}`, {
-            method: 'DELETE',
+    unassignWorker: async (id: number, workerId: number): Promise<ResponseWrapper<CustomerGroup>> => {
+        const res = await fetch(`${API_URL}/customer-groups/${id}/assignments/${workerId}/unassign`, {
+            method: 'PATCH',
             headers: getHeaders()
         });
         if (!res.ok) throw new Error('Failed to unassign worker');

@@ -23,7 +23,7 @@ export class CustomerGroupService {
             return await this.prisma.customerGroup.findMany({
                 include: {
                     _count: {
-                        select: { members: true, assignments: true }
+                        select: { members: { where: { thruDate: null } }, assignments: { where: { thruDate: null } } }
                     }
                 },
                 orderBy: { createdAt: 'desc' }
@@ -42,6 +42,9 @@ export class CustomerGroupService {
                     members: {
                         include: {
                             customer: true
+                        },
+                        where: {
+                            thruDate: null // Only active members
                         }
                     },
                     assignments: {
@@ -105,21 +108,18 @@ export class CustomerGroupService {
             }
 
             return await this.prisma.$transaction(async (tx) => {
-                // 1. Clear existing memberships for these customers
-                await tx.customerGroupMember.deleteMany({
-                    where: { customerId: { in: customerIds } }
-                });
 
                 // 2. Create new memberships
                 const data = customerIds.map(cid => ({
                     customerGroupId: groupId,
-                    customerId: cid
+                    customerId: cid,
+                    fromDate: new Date(),
+                    thruDate: null
                 }));
 
-                // Use createMany with skipDuplicates
                 const result = await tx.customerGroupMember.createMany({
                     data: data,
-                    skipDuplicates: true
+                    skipDuplicates: false
                 });
 
                 return {
@@ -142,10 +142,13 @@ export class CustomerGroupService {
                 throw new Error('No customer IDs provided');
             }
 
-            const result = await this.prisma.customerGroupMember.deleteMany({
+            const result = await this.prisma.customerGroupMember.updateMany({
                 where: {
                     customerGroupId: groupId,
                     customerId: { in: customerIds }
+                },
+                data: {
+                    thruDate: new Date()
                 }
             });
 
@@ -228,15 +231,19 @@ export class CustomerGroupService {
         }
     }
 
-    async unassignWorker(assignmentId: number) {
+    async unassignWorker(workerId: number, customerGroupId: number) {
         try {
             // Check if assignment exists
-            const assignment = await this.prisma.workerGroupAssignment.findUnique({
-                where: { id: assignmentId }
+            const assignment = await this.prisma.workerGroupAssignment.findFirst({
+                where: {
+                    workerId,
+                    customerGroupId,
+                    thruDate: null
+                }
             });
 
             if (!assignment) {
-                throw new Error(`Assignment with ID ${assignmentId} not found`);
+                throw new Error(`Assignment with ID not found`);
             }
 
             if (assignment.thruDate !== null) {
@@ -244,16 +251,15 @@ export class CustomerGroupService {
             }
 
             // Update assignment with thruDate
-            return await this.prisma.workerGroupAssignment.update({
-                where: { id: assignmentId },
-                data: { thruDate: new Date() },
-                include: {
-                    worker: true,
-                    group: true
-                }
-            });
+            await this.prisma.workerGroupAssignment.updateMany({ where: { workerId, customerGroupId }, data: { thruDate: new Date() } });
+
+            return {
+                unassigned: 1,
+                workerId,
+                customerGroupId
+            };
         } catch (error) {
-            this.logger.error(`Failed to unassign worker assignment ${assignmentId}: ${error.message}`);
+            this.logger.error(`Failed to unassign worker assignment: ${error.message}`);
             throw error;
         }
     }

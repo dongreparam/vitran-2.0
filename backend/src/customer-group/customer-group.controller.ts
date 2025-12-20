@@ -188,14 +188,14 @@ export class CustomerGroupController {
         }
     }
 
-    @Patch(':id/assignments/:assignmentId/unassign')
+    @Patch(':id/assignments/:workerId/unassign')
     @HttpCode(HttpStatus.OK)
     async unassignWorker(
         @Param('id', ParseIntPipe) id: number,
-        @Param('assignmentId', ParseIntPipe) assignmentId: number
+        @Param('workerId', ParseIntPipe) workerId: number
     ) {
         try {
-            const result = await this.customerGroupService.unassignWorker(assignmentId);
+            const result = await this.customerGroupService.unassignWorker(id, workerId);
             return {
                 success: true,
                 message: 'Worker unassigned from group successfully',

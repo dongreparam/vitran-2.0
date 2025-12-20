@@ -25,7 +25,7 @@ export default function AssignAreaModal({ worker, isOpen, onClose, onSuccess }: 
         setIsLoading(true);
         try {
             const response = await areaApi.getAll();
-            setAreas(response.data);
+            setAreas(response.data || []);
         } catch (e) {
             toast.error('Failed to load areas');
         } finally {
@@ -33,10 +33,10 @@ export default function AssignAreaModal({ worker, isOpen, onClose, onSuccess }: 
         }
     };
 
-    const handleUnassign = async (assignmentId: number) => {
+    const handleUnassign = async (id: number, assignmentId: number) => {
         if (!confirm('Remove this area assignment?')) return;
         try {
-            await areaApi.unassignWorker(assignmentId);
+            await areaApi.unassignWorker(id, assignmentId);
             toast.success('Unassigned area');
             onSuccess(); // Refresh
             onClose();
@@ -106,7 +106,7 @@ export default function AssignAreaModal({ worker, isOpen, onClose, onSuccess }: 
                                 }}>
                                     <span>{ga.group.name}</span>
                                     <button
-                                        onClick={() => handleUnassign(ga.id)}
+                                        onClick={() => handleUnassign(worker?.workerId, ga?.group?.id)}
                                         style={{
                                             border: 'none',
                                             background: '#fee2e2',
@@ -148,8 +148,8 @@ export default function AssignAreaModal({ worker, isOpen, onClose, onSuccess }: 
                             >
                                 <option value="">-- Select an Area --</option>
                                 {areas.map(area => (
-                                    <option key={area.id} value={area.id}>
-                                        {area.name} ({area._count?.members || 0} members)
+                                    <option key={area.id} value={area.id} disabled={worker?.groupAssignments?.some((ga: any) => ga?.group?.id === area?.id)}>
+                                        {area.name} ({area?._count?.members || 0} members) ( {area?._count?.assignments || 0} assignments)
                                     </option>
                                 ))}
                             </select>
@@ -185,7 +185,7 @@ export default function AssignAreaModal({ worker, isOpen, onClose, onSuccess }: 
                                 opacity: (isSubmitting || !selectedAreaId) ? 0.7 : 1
                             }}
                         >
-                            {isSubmitting ? 'Assign' : 'Assign Area'}
+                            {isSubmitting ? 'Assigning...' : 'Assign Area'}
                         </button>
                     </div>
                 </form>

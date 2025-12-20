@@ -455,14 +455,14 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                       Phone
                     </th>
                     <th style={{
-  padding: '16px 20px',
-  textAlign: 'left',
-  fontWeight: '600',
-  color: '#374151',
-  borderBottom: '2px solid #e5e7eb',
-}}>
-  Password
-</th>
+                      padding: '16px 20px',
+                      textAlign: 'left',
+                      fontWeight: '600',
+                      color: '#374151',
+                      borderBottom: '2px solid #e5e7eb',
+                    }}>
+                      Password
+                    </th>
                     <th style={{
                       padding: '16px 20px',
                       textAlign: 'left',
@@ -543,7 +543,7 @@ export default function WorkerView({ currentUser }: WorkerViewProps) {
                       <td style={{ padding: '16px 20px' }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                           {(worker as any).groupAssignments?.map((ga: any) => (
-                            <span key={ga.id} style={{
+                            <span key={worker.workerId + "-" + ga.id} style={{
                               fontSize: '0.75rem',
                               background: '#eff6ff',
                               color: '#2563eb',

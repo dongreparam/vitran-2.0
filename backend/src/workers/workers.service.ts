@@ -69,7 +69,6 @@ export class WorkersService {
         groupAssignments: {
           where: { thruDate: null },
           select: {
-            id: true,
             customerGroupId: true,
             group: { select: { id: true, name: true } }
           }

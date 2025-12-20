@@ -156,7 +156,7 @@ export class DailyActivityCiService {
       if (ga.thruDate && ga.thruDate < now) return [];
 
       return ga.group.members.map(member => ({
-        id: -1 * member.id, // Negative ID to indicate virtual assignment or just distinct from DB id
+        id: -1 * member.customerId, // Negative ID to indicate virtual assignment or just distinct from DB id
         workerId: ga.workerId,
         customerId: member.customerId,
         fromDate: ga.fromDate,
