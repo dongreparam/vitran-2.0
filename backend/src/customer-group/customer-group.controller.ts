@@ -195,7 +195,7 @@ export class CustomerGroupController {
         @Param('workerId', ParseIntPipe) workerId: number
     ) {
         try {
-            const result = await this.customerGroupService.unassignWorker(id, workerId);
+            const result = await this.customerGroupService.unassignWorker(workerId, id);
             return {
                 success: true,
                 message: 'Worker unassigned from group successfully',
