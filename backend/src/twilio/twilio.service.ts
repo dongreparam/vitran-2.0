@@ -31,19 +31,21 @@ export class TwilioService {
   async sendBillViaWhatsApp(data: WhatsAppMessageData) {
     try {
       const { phoneNumber, customerName, billAmount, billNumber, pdfUrl, dueDate } = data;
-      
+
       // Format phone number (ensure it starts with country code)
       const formattedPhone = this.formatPhoneNumber(phoneNumber);
-      
+
       // Create message body
       const messageBody = this.createBillMessage(customerName, billAmount, billNumber, dueDate);
-      
+
+      console.log('Sending WhatsApp with PDF URL:', pdfUrl);
+
       // Send message with PDF attachment
       const message = await this.client.messages.create({
         from: this.configService.get('TWILIO_WHATSAPP_FROM') || 'whatsapp:+14155238886', // Sandbox number
         to: `whatsapp:${formattedPhone}`,
         body: messageBody,
-        mediaUrl: [pdfUrl] 
+        mediaUrl: [pdfUrl]
       });
       console.log('Message SID:', message.sid);
 
@@ -59,7 +61,7 @@ export class TwilioService {
 
     } catch (error) {
       this.logger.error(`Failed to send WhatsApp message: ${error.message}`, error.stack);
-      
+
       return {
         success: false,
         error: error.message,
@@ -71,7 +73,7 @@ export class TwilioService {
   async sendCustomMessage(phoneNumber: string, message: string) {
     try {
       const formattedPhone = this.formatPhoneNumber(phoneNumber);
-      
+
       const response = await this.client.messages.create({
         from: this.configService.get('TWILIO_WHATSAPP_FROM') || 'whatsapp:+14155238886',
         to: `whatsapp:${formattedPhone}`,
@@ -86,7 +88,7 @@ export class TwilioService {
 
     } catch (error) {
       this.logger.error(`Failed to send custom WhatsApp message: ${error.message}`);
-      
+
       return {
         success: false,
         error: error.message
@@ -97,7 +99,7 @@ export class TwilioService {
   async checkMessageStatus(messageSid: string) {
     try {
       const message = await this.client.messages(messageSid).fetch();
-      
+
       return {
         success: true,
         status: message.status,
@@ -117,23 +119,23 @@ export class TwilioService {
   private formatPhoneNumber(phoneNumber: string): string {
     // Remove spaces, dashes, and other non-numeric characters
     let cleaned = phoneNumber.replace(/\D/g, '');
-    
+
     // Add country code if missing (assuming India +91)
     if (cleaned.length === 10) {
       cleaned = '91' + cleaned;
     }
-    
+
     // Ensure it starts with +
     if (!cleaned.startsWith('+')) {
       cleaned = '+' + cleaned;
     }
-    
+
     return cleaned;
   }
 
   private createBillMessage(customerName: string, billAmount: number, billNumber: string, dueDate?: string): string {
     const dueDateText = dueDate ? `\nDue Date: ${dueDate}` : '';
-    
+
     return `🧾 *Vidhan Sanchi Milk Depot*
     
 Hi ${customerName}! 👋

@@ -8,20 +8,20 @@ import { BillPDFGenerator, BillPDFData } from './bill-pdf.helper';
 export class BillService {
   private readonly logger = new Logger(BillService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   private createDateFromString(dateString: string): Date {
     return new Date(dateString + 'T00:00:00.000Z');
   }
 
-    async generateBill(data: {
-      customerId: number;
-      startDate: string;
-      endDate: string;
-      includeDeliveryCharges: boolean;
-      createdBy: string;
-    }) {
-      try {
+  async generateBill(data: {
+    customerId: number;
+    startDate: string;
+    endDate: string;
+    includeDeliveryCharges: boolean;
+    createdBy: string;
+  }) {
+    try {
       const startDate = this.createDateFromString(data.startDate);
       const endDate = new Date(this.createDateFromString(data.endDate).getTime() + 24 * 60 * 60 * 1000 - 1);
 
@@ -43,17 +43,17 @@ export class BillService {
           ]
         });
         console.log('Generated dates:', {
-    startDate: startDate.toISOString(),
-    endDate: endDate.toISOString(),
-    customerId: data.customerId
-  });
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          customerId: data.customerId
+        });
 
         if (unbilledDeliveries.length === 0) {
           throw new Error('No unbilled deliveries found for the selected period');
         }
 
         // 2. Calculate totals
-        const totalAmount = unbilledDeliveries.reduce((sum, delivery) => 
+        const totalAmount = unbilledDeliveries.reduce((sum, delivery) =>
           sum + Number(delivery.bill), 0
         );
 
@@ -95,7 +95,7 @@ export class BillService {
         let pdfBuffer;
         try {
           console.log('🔄 Starting PDF generation...');
-        pdfBuffer = await this.generateBillPDFWithData(bill, unbilledDeliveries);
+          pdfBuffer = await this.generateBillPDFWithData(bill, unbilledDeliveries);
           console.log('✅ PDF generated successfully');
         } catch (pdfError) {
           console.error('❌ PDF generation failed:', pdfError.message);
@@ -115,43 +115,43 @@ export class BillService {
           throw new Error(`PDF saving failed: ${saveError.message}`);
         }
 
-         // 7. Update bill record
-          console.log('🔄 Updating bill with file paths...');
-          const updatedBill = await prisma.bill.update({
-            where: { billId: bill.billId },
-            data: { filePath, fileName },
-            include: { customer: true }
-          });
+        // 7. Update bill record
+        console.log('🔄 Updating bill with file paths...');
+        const updatedBill = await prisma.bill.update({
+          where: { billId: bill.billId },
+          data: { filePath, fileName },
+          include: { customer: true }
+        });
 
-         // 8. Mark deliveries as billed
-    console.log('🔄 Marking deliveries as billed...');
-    await prisma.verifiedDelivery.updateMany({
-      where: {
-        customerId: data.customerId,
-        isCollected: false,
-        billed: false,
-        verifiedAt: { gte: startDate, lte: endDate }
-      },
-      data: { billed: true }
-    });
+        // 8. Mark deliveries as billed
+        console.log('🔄 Marking deliveries as billed...');
+        await prisma.verifiedDelivery.updateMany({
+          where: {
+            customerId: data.customerId,
+            isCollected: false,
+            billed: false,
+            verifiedAt: { gte: startDate, lte: endDate }
+          },
+          data: { billed: true }
+        });
 
-    console.log('🎉 Transaction completed successfully');
-    return {
-      bill: updatedBill,
-      deliveriesCount: unbilledDeliveries.length,
-      totalAmount,
-      deliveryCharges,
-      grandTotal,
-      filePath,
-      fileName
-    };
-     
+        console.log('🎉 Transaction completed successfully');
+        return {
+          bill: updatedBill,
+          deliveriesCount: unbilledDeliveries.length,
+          totalAmount,
+          deliveryCharges,
+          grandTotal,
+          filePath,
+          fileName
+        };
+
       });
     } catch (transactionError) {
-    console.error('❌ Transaction failed, rolling back:', transactionError);
-    throw transactionError; // This will rollback the transaction
-  }
+      console.error('❌ Transaction failed, rolling back:', transactionError);
+      throw transactionError; // This will rollback the transaction
     }
+  }
 
   private async saveBillPDF(bill: any, pdfBuffer: Buffer): Promise<{ filePath: string, fileName: string }> {
     // Create bills directory if it doesn't exist
@@ -161,13 +161,28 @@ export class BillService {
     }
 
     // Create custom filename: CustomerName_Month_DateRange
+    // Create custom filename: CustomerName_Month_DateRange
     const startDate = new Date(bill.startDate);
     const endDate = new Date(bill.endDate);
-    const customerName = `${bill.customer.firstName}_${bill.customer.lastName || ''}`.replace(/\s+/g, '_');
+
+    // Sanitize customer name: Remove non-alphanumeric chars, replace spaces with underscores
+    let safeName = `${bill.customer.firstName}${bill.customer.lastName ? ' ' + bill.customer.lastName : ''}`
+      .replace(/[^a-zA-Z0-9 ]/g, '') // Remove special chars
+      .trim()
+      .replace(/\s+/g, '_'); // Replace spaces with underscores
+
+    // Fallback if name becomes empty after sanitization
+    if (!safeName) {
+      safeName = `Customer_${bill.customerId}`;
+    }
+
     const monthYear = startDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }).replace(' ', '_');
     const dateRange = `${startDate.getDate()}-${startDate.getMonth() + 1}-${startDate.getFullYear()}_to_${endDate.getDate()}-${endDate.getMonth() + 1}-${endDate.getFullYear()}`;
-    
-    const fileName = `${customerName}_${monthYear}_${dateRange}.pdf`;
+
+    let fileName = `${safeName}_${monthYear}_${dateRange}.pdf`;
+    // Clean redundant underscores
+    fileName = fileName.replace(/_+/g, '_');
+
     const filePath = path.join(billsDir, fileName);
 
     // Save PDF to file
@@ -180,138 +195,138 @@ export class BillService {
   }
 
   async generateBillPDF(billId: number): Promise<Buffer> {
-  const bill = await this.prisma.bill.findUnique({
-    where: { billId },
-    include: {
-      customer: true
-    }
-  });
-  console.log('Generating PDF for bill:', bill);
+    const bill = await this.prisma.bill.findUnique({
+      where: { billId },
+      include: {
+        customer: true
+      }
+    });
+    console.log('Generating PDF for bill:', bill);
 
-  if (!bill) {
-    throw new Error('Bill not found');
+    if (!bill) {
+      throw new Error('Bill not found');
+    }
+
+    // Get all verified deliveries for this bill
+    const deliveries = await this.prisma.verifiedDelivery.findMany({
+      where: {
+        customerId: bill.customerId,
+        billed: false,
+        isCollected: false,
+        verifiedAt: {
+          gte: bill.startDate,
+          lte: bill.endDate
+        }
+      },
+      orderBy: [
+        { verifiedAt: 'asc' },
+        { productName: 'asc' }
+      ]
+    });
+
+    // Group deliveries by product
+    const productSummary = deliveries.reduce((acc, delivery) => {
+      const key = delivery.productName;
+      if (!acc[key]) {
+        acc[key] = {
+          productName: key,
+          totalQuantity: 0,
+          unitPrice: Number(delivery.bill) / delivery.deliveredQuantity,
+          totalAmount: 0
+        };
+      }
+      acc[key].totalQuantity += delivery.deliveredQuantity;
+      acc[key].totalAmount += Number(delivery.bill);
+      return acc;
+    }, {});
+
+    const productItems = Object.values(productSummary) as any[];
+
+    // Prepare data for PDF helper - Convert Decimal types to numbers
+    const pdfData: BillPDFData = {
+      bill: {
+        billId: bill.billId,
+        billNumber: bill.billNumber,
+        startDate: bill.startDate,
+        endDate: bill.endDate,
+        totalAmount: Number(bill.totalAmount), // Convert Decimal to number
+        deliveryCharges: bill.deliveryCharges ? Number(bill.deliveryCharges) : undefined, // Convert Decimal to number
+        customer: {
+          firstName: bill.customer.firstName,
+          lastName: bill.customer.lastName || undefined,
+          address1: bill.customer.address1,
+          address2: bill.customer.address2 || undefined,
+          city: bill.customer.city || undefined,
+          pincode: bill.customer.pincode || undefined,
+          phoneNumber: bill.customer.phoneNumber || undefined
+        }
+      },
+      deliveries: deliveries.map(delivery => ({
+        verifiedAt: delivery.verifiedAt,
+        productName: delivery.productName,
+        deliveredQuantity: delivery.deliveredQuantity,
+        bill: Number(delivery.bill) // Convert Decimal to number
+      })),
+      productSummary: productItems
+    };
+
+    // Generate PDF using helper
+    return BillPDFGenerator.generatePDF(pdfData);
   }
 
-  // Get all verified deliveries for this bill
-  const deliveries = await this.prisma.verifiedDelivery.findMany({
-    where: {
-      customerId: bill.customerId,
-      billed: false,
-      isCollected: false,
-      verifiedAt: {
-        gte: bill.startDate,
-        lte: bill.endDate
+  private async generateBillPDFWithData(bill: any, deliveries: any[]): Promise<Buffer> {
+    console.log('Generating PDF with direct data for bill:', bill.billId);
+
+    // Group deliveries by product (same logic as existing method)
+    const productSummary = deliveries.reduce((acc, delivery) => {
+      const key = delivery.productName;
+      if (!acc[key]) {
+        acc[key] = {
+          productName: key,
+          totalQuantity: 0,
+          unitPrice: Number(delivery.bill) / delivery.deliveredQuantity,
+          totalAmount: 0
+        };
       }
-    },
-    orderBy: [
-      { verifiedAt: 'asc' },
-      { productName: 'asc' }
-    ]
-  });
+      acc[key].totalQuantity += delivery.deliveredQuantity;
+      acc[key].totalAmount += Number(delivery.bill);
+      return acc;
+    }, {});
 
-  // Group deliveries by product
-  const productSummary = deliveries.reduce((acc, delivery) => {
-    const key = delivery.productName;
-    if (!acc[key]) {
-      acc[key] = {
-        productName: key,
-        totalQuantity: 0,
-        unitPrice: Number(delivery.bill) / delivery.deliveredQuantity,
-        totalAmount: 0
-      };
-    }
-    acc[key].totalQuantity += delivery.deliveredQuantity;
-    acc[key].totalAmount += Number(delivery.bill);
-    return acc;
-  }, {});
+    const productItems = Object.values(productSummary) as any[];
 
-  const productItems = Object.values(productSummary) as any[];
+    // Prepare data for PDF helper
+    const pdfData: BillPDFData = {
+      bill: {
+        billId: bill.billId,
+        billNumber: bill.billNumber,
+        startDate: bill.startDate,
+        endDate: bill.endDate,
+        totalAmount: Number(bill.totalAmount),
+        deliveryCharges: bill.deliveryCharges ? Number(bill.deliveryCharges) : undefined,
+        customer: {
+          firstName: bill.customer.firstName,
+          lastName: bill.customer.lastName || undefined,
+          address1: bill.customer.address1,
+          address2: bill.customer.address2 || undefined,
+          city: bill.customer.city || undefined,
+          pincode: bill.customer.pincode || undefined,
+          phoneNumber: bill.customer.phoneNumber || undefined
+        }
+      },
+      deliveries: deliveries.map(delivery => ({
+        verifiedAt: delivery.verifiedAt,
+        productName: delivery.productName,
+        deliveredQuantity: delivery.deliveredQuantity,
+        bill: Number(delivery.bill)
+      })),
+      productSummary: productItems
+    };
 
-  // Prepare data for PDF helper - Convert Decimal types to numbers
-  const pdfData: BillPDFData = {
-    bill: {
-      billId: bill.billId,
-      billNumber: bill.billNumber,
-      startDate: bill.startDate,
-      endDate: bill.endDate,
-      totalAmount: Number(bill.totalAmount), // Convert Decimal to number
-      deliveryCharges: bill.deliveryCharges ? Number(bill.deliveryCharges) : undefined, // Convert Decimal to number
-      customer: {
-        firstName: bill.customer.firstName,
-        lastName: bill.customer.lastName || undefined,
-        address1: bill.customer.address1,
-        address2: bill.customer.address2 || undefined,
-        city: bill.customer.city || undefined,
-        pincode: bill.customer.pincode || undefined,
-        phoneNumber: bill.customer.phoneNumber || undefined
-      }
-    },
-    deliveries: deliveries.map(delivery => ({
-      verifiedAt: delivery.verifiedAt,
-      productName: delivery.productName,
-      deliveredQuantity: delivery.deliveredQuantity,
-      bill: Number(delivery.bill) // Convert Decimal to number
-    })),
-    productSummary: productItems
-  };
+    return BillPDFGenerator.generatePDF(pdfData);
+  }
 
-  // Generate PDF using helper
-  return BillPDFGenerator.generatePDF(pdfData);
-}
 
-private async generateBillPDFWithData(bill: any, deliveries: any[]): Promise<Buffer> {
-  console.log('Generating PDF with direct data for bill:', bill.billId);
-  
-  // Group deliveries by product (same logic as existing method)
-  const productSummary = deliveries.reduce((acc, delivery) => {
-    const key = delivery.productName;
-    if (!acc[key]) {
-      acc[key] = {
-        productName: key,
-        totalQuantity: 0,
-        unitPrice: Number(delivery.bill) / delivery.deliveredQuantity,
-        totalAmount: 0
-      };
-    }
-    acc[key].totalQuantity += delivery.deliveredQuantity;
-    acc[key].totalAmount += Number(delivery.bill);
-    return acc;
-  }, {});
-
-  const productItems = Object.values(productSummary) as any[];
-
-  // Prepare data for PDF helper
-  const pdfData: BillPDFData = {
-    bill: {
-      billId: bill.billId,
-      billNumber: bill.billNumber,
-      startDate: bill.startDate,
-      endDate: bill.endDate,
-      totalAmount: Number(bill.totalAmount),
-      deliveryCharges: bill.deliveryCharges ? Number(bill.deliveryCharges) : undefined,
-      customer: {
-        firstName: bill.customer.firstName,
-        lastName: bill.customer.lastName || undefined,
-        address1: bill.customer.address1,
-        address2: bill.customer.address2 || undefined,
-        city: bill.customer.city || undefined,
-        pincode: bill.customer.pincode || undefined,
-        phoneNumber: bill.customer.phoneNumber || undefined
-      }
-    },
-    deliveries: deliveries.map(delivery => ({
-      verifiedAt: delivery.verifiedAt,
-      productName: delivery.productName,
-      deliveredQuantity: delivery.deliveredQuantity,
-      bill: Number(delivery.bill)
-    })),
-    productSummary: productItems
-  };
-
-  return BillPDFGenerator.generatePDF(pdfData);
-}
-
-  
   async getCustomerBills(customerId: number) {
     const bills = await this.prisma.bill.findMany({
       where: { customerId },
@@ -348,10 +363,10 @@ private async generateBillPDFWithData(bill: any, deliveries: any[]): Promise<Buf
     }
 
     const buffer = fs.readFileSync(path.join(process.cwd(), bill.filePath));
-    
+
     return {
       buffer,
-      fileName: bill.fileName 
+      fileName: bill.fileName
     };
   }
 
@@ -432,7 +447,7 @@ private async generateBillPDFWithData(bill: any, deliveries: any[]): Promise<Buf
       return acc;
     }, {});
 
-    const totalAmount = unbilledDeliveries.reduce((sum, delivery) => 
+    const totalAmount = unbilledDeliveries.reduce((sum, delivery) =>
       sum + Number(delivery.bill), 0
     );
 
